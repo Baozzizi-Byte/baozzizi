@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>2025年全国各省区人均可支配收入分布图</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+</head>
+<body style="background:#0d0d1a; display:flex; justify-content:center; align-items:center; min-height:100vh; margin:0; padding:20px">
+    <div id="map" style="width:1300px; height:850px; background:#0a0a14; border-radius:16px; box-shadow:0 4px 20px rgba(0,0,0,0.3)"></div>
+
+    <script>
+        const GEOJSON_PATH = '中华人民共和国.geojson';
+        
+        const incomeData = {
+            '上海市': 91987, '北京市': 89090, '浙江省': 70240,
+            '江苏省': 57971, '天津市': 55918, '广东省': 53669, '福建省': 50302,
+            '山东省': 44180, '内蒙古自治区': 41921, '辽宁省': 41703, '重庆市': 41580,
+            '湖南省': 39545, '湖北省': 38881, '安徽省': 38755, '江西省': 37846,
+            '河北省': 36439, '海南省': 36306, '四川省': 36120, '陕西省': 35790,
+            '宁夏回族自治区': 35184, '山西省': 33923, '西藏自治区': 33600, '河南省': 33215,
+            '吉林省': 32881, '新疆维吾尔自治区': 32881, '黑龙江省': 32851, '广西壮族自治区': 32721,
+            '青海省': 31661, '云南省': 31311, '贵州省': 30001, '甘肃省': 28224,
+            '台湾省': 35000,
+            '香港特别行政区': null,
+            '澳门特别行政区': null
+        };
+
+        const validIncomeData = Object.fromEntries(
+            Object.entries(incomeData).filter(([_, v]) => v !== null)
+        );
+
+        const provinceCenters = {
+            '北京市': [116.4074, 40.2],
+            '上海市': [121.4737, 31],
+            '天津市': [117.2902, 39.1256],
+            '重庆市': [106.5044, 29.5582],
+            '浙江省': [120.1536, 29],
+            '江苏省': [119.7674, 33.0415],
+            '广东省': [113.2644, 23.5291],
+            '福建省': [118.2951, 26.0807],
+            '山东省': [118.0009, 36],
+            '辽宁省': [123.4315, 41.8057],
+            '湖南省': [111.9836, 28.1127],
+            '湖北省': [112.2986, 31.2],
+            '安徽省': [117.2830, 31.8612],
+            '江西省': [115.8922, 28],
+            '河北省': [114.8995, 38.3006],
+            '海南省': [109.8454, 19.2],
+            '四川省': [103.0657, 30.6595],
+            '陕西省': [108.9480, 34.2632],
+            '山西省': [112.5624, 37.8735],
+            '河南省': [113.7537, 34],
+            '吉林省': [125.3545, 43.8818],
+            '黑龙江省': [128.6424, 46.7567],
+            '云南省': [102.7123, 25.0406],
+            '贵州省': [106.7135, 26.5783],
+            '甘肃省': [103.8263, 36.0594],
+            '青海省': [95.7801, 36],
+            '广西壮族自治区': [108.3200, 22.8240],
+            '内蒙古自治区': [111.6708, 41.8183],
+            '宁夏回族自治区': [106.2782, 37.4664],
+            '新疆维吾尔自治区': [87.6271, 40.7930],
+            '西藏自治区': [90.1409, 30.6565],
+            '台湾省': [121, 24.0300],
+            '香港特别行政区': [114.1730, 22.2760],
+            '澳门特别行政区': [113.5430, 22.1910]
+        };
+
+        var myChart = echarts.init(document.getElementById('map'));
+        myChart.showLoading();
+
+        $.get(GEOJSON_PATH, function(geoJson) {
+            myChart.hideLoading();
+            echarts.registerMap('china', { geoJSON: geoJson });
+            
+            const scatterData = [];
+            Object.entries(validIncomeData).forEach(([province, income]) => {
+                const coords = provinceCenters[province];
+                if (!coords) return;
+                scatterData.push({
+                    name: province,
+                    value: [coords[0], coords[1], income],
+                    income: income
+                });
+            });
+            
+            const option = {
+                title: {
+                    text: '📊 2025年全国各省区人均可支配收入地理分布',
+                    subtext: '班级：数媒2303  姓名：黄思语  学号：23405200103',
+                    left: 'center',
+                    top: 10,
+                    textStyle: { fontSize: 18, fontWeight: 'bold', color: '#ffffff' },
+                    subtextStyle: { fontSize: 13, color: '#ffaa66' }
+                },
+                tooltip: {
+                    trigger: 'item',
+                    formatter: function(params) {
+                        if (params.seriesType === 'scatter' && params.data) {
+                            const income = params.data.income;
+                            const formattedIncome = income.toLocaleString('zh-CN');
+                            return `<strong>${params.data.name}</strong><br/>💰 人均可支配收入: ${formattedIncome} 元/年`;
+                        }
+                        return params.name;
+                    },
+                    backgroundColor: 'rgba(0,0,0,0.85)',
+                    borderColor: '#ffaa66',
+                    borderWidth: 1,
+                    textStyle: { color: '#fff', fontSize: 12 }
+                },
+                visualMap: {
+                    type: 'continuous',
+                    min: 28000,
+                    max: 92000,
+                    left: 15,
+                    bottom: 15,
+                    text: ['高收入', '低收入'],
+                    textStyle: { color: '#aaaaaa', fontSize: 11 },
+                    calculable: true,
+                    // 柔和荧光色系，不刺眼
+                    inRange: {
+                        color: ['#4ab5aa', '#77c87a', '#c0d860', '#e8b550', '#dd7a4a', '#c95a5a']
+                    },
+                    outOfRange: { color: '#555555' }
+                },
+                toolbox: {
+                    show: true,
+                    orient: 'vertical',
+                    left: 'right',
+                    top: 'center',
+                    feature: {
+                        dataView: { readOnly: false, title: '📋 数据视图' },
+                        restore: { title: '🔄 还原' },
+                        saveAsImage: { title: '💾 保存为图片' }
+                    }
+                },
+                geo: {
+                    map: 'china',
+                    roam: true,
+                    zoom: 1.15,
+                    center: [104.0, 35.5],
+                    label: { show: false },
+                    itemStyle: {
+                        borderColor: '#2a4a6a',
+                        borderWidth: 0.8,
+                        areaColor: '#0f1a2c'
+                    },
+                    emphasis: {
+                        label: { show: false },
+                        itemStyle: { areaColor: '#1e3a5f' }
+                    }
+                },
+                series: [
+                    {
+                        name: '人均可支配收入',
+                        type: 'scatter',
+                        coordinateSystem: 'geo',
+                        data: scatterData,
+                        symbolSize: 14,
+                        symbol: 'circle',
+                        label: {
+                            show: true,
+                            position: 'right',
+                            offset: [5, 0],
+                            formatter: function(params) {
+                                let name = params.data.name;
+                                const suffixes = ['省', '市', '自治区', '特别行政区', '壮族', '回族', '维吾尔', '自治州'];
+                                for (let s of suffixes) {
+                                    name = name.replace(s, '');
+                                }
+                                return name;
+                            },
+                            fontSize: 10,
+                            color: '#cccccc',
+                            fontWeight: 'bold',
+                            backgroundColor: 'rgba(20,20,40,0.8)',
+                            padding: [2, 5, 2, 5],
+                            borderRadius: 4,
+                            borderWidth: 0.5,
+                            borderColor: '#3a5a7a'
+                        },
+                        emphasis: {
+                            scale: 1.3,
+                            label: {
+                                show: true,
+                                fontSize: 12,
+                                color: '#ffaa66',
+                                fontWeight: 'bold'
+                            },
+                            itemStyle: {
+                                shadowBlur: 10,
+                                shadowColor: 'rgba(200,180,100,0.3)'
+                            }
+                        },
+                        itemStyle: {
+                            borderColor: '#ffffff',
+                            borderWidth: 0.8,
+                            shadowBlur: 4,
+                            shadowColor: 'rgba(100,150,200,0.2)',
+                            opacity: 0.85
+                        }
+                    }
+                ],
+                graphic: [{
+                    type: 'text',
+                    left: 'right',
+                    bottom: 20,
+                    style: {
+                        text: '数据来源：国家统计局 / 各地统计局公布\n台湾省为预估值（约35000元）',
+                        fill: '#666666',
+                        fontSize: 10,
+                        lineHeight: 14
+                    },
+                    z: 100
+                }],
+                backgroundColor: '#0a0a14'
+            };
+            
+            myChart.setOption(option);
+            window.addEventListener('resize', () => myChart.resize());
+            
+        }).fail(function(error) {
+            myChart.hideLoading();
+            console.error('加载 geojson 失败:', error);
+            myChart.setOption({
+                title: {
+                    text: '❌ 错误：无法加载地图数据',
+                    subtext: '请检查 "中华人民共和国.geojson" 文件路径是否正确',
+                    left: 'center',
+                    top: 'center',
+                    textStyle: { color: '#ff6666', fontSize: 16 }
+                },
+                backgroundColor: '#0a0a14'
+            });
+        });
+    </script>
+</body>
+</html>
